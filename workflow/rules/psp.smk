@@ -30,11 +30,7 @@ build_merge_rules("psp", lh5_merge=True, lh5_tier="psp")
 rule build_psp:
     input:
         raw_file=get_pattern_tier(config, "raw", check_in_cycle=False),
-        pars_file=ancient(
-            lambda wildcards: psp_par_catalog.get_par_file(
-                config, wildcards.timestamp, "psp"
-            )
-        ),
+        pars_file=ancient(lambda wildcards: _make_psp_input_pars_file(wildcards)),
     output:
         tier_file=get_pattern_tier(config, "psp", check_in_cycle=check_in_cycle),
     log:

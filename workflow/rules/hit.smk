@@ -24,15 +24,20 @@ hit_par_catalog = ParsKeyResolve.get_par_catalog(
     ignore_keys_file=Path(det_status) / "ignored_daq_cycles.yaml",
 )
 
+phy_hit_par_catalog = ParsKeyResolve.get_par_catalog(
+    ["-*-*-*-phy"],
+    get_pattern_tier(config, "raw", check_in_cycle=False),
+    {"phy": ["par_hit"]},
+    min_file_num=10,
+)
+
 build_merge_rules("hit", lh5_merge=False)
 
 
 rule build_hit:
     input:
         dsp_file=get_pattern_tier(config, "dsp", check_in_cycle=False),
-        pars_file=lambda wildcards: hit_par_catalog.get_par_file(
-            config, wildcards.timestamp, "hit"
-        ),
+        pars_file=_make_hit_input_pars_file,
     output:
         tier_file=get_pattern_tier(config, "hit", check_in_cycle=check_in_cycle),
     log:

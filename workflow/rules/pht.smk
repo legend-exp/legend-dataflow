@@ -24,7 +24,16 @@ pht_par_catalog = ParsKeyResolve.get_par_catalog(
     ignore_keys_file=Path(det_status) / "ignored_daq_cycles.yaml",
 )
 
+phy_pht_par_catalog = ParsKeyResolve.get_par_catalog(
+    ["-*-*-*-phy"],
+    get_pattern_tier(config, "raw", check_in_cycle=False),
+    {"phy": ["par_pht"]},
+    min_file_num=10,
+)
+
 intier = config.get("pht_intier", "psp")
+
+build_spms_calibration_rules("pht", intier)
 
 build_merge_rules("pht", lh5_merge=False)
 
@@ -32,9 +41,7 @@ build_merge_rules("pht", lh5_merge=False)
 rule build_pht:
     input:
         dsp_file=get_pattern_tier(config, intier, check_in_cycle=False),
-        pars_file=lambda wildcards: pht_par_catalog.get_par_file(
-            config, wildcards.timestamp, "pht"
-        ),
+        pars_file=_make_pht_input_pars_file,
     output:
         tier_file=get_pattern_tier(config, "pht", check_in_cycle=check_in_cycle),
     log:

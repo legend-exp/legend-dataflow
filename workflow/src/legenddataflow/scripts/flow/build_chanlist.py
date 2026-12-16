@@ -76,11 +76,12 @@ def get_plt_chanlist(
     chan_maps,
     system,
     name=None,
+    datatype="cal",
 ):
     key = ChannelProcKey.parse_keypart(keypart)
 
     chan_list = get_chanlist(key.timestamp, key.datatype, det_status, chan_maps, system)
 
-    par_pattern = get_pattern_plts_tmp_channel(setup, tier, name)
+    par_pattern = get_pattern_plts_tmp_channel(setup, tier, name, datatype=datatype)
 
     return ChannelProcKey.get_channel_files(keypart, par_pattern, chan_list)

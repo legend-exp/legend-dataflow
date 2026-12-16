@@ -7,6 +7,7 @@ import json
 import re
 from legenddataflow.methods import patterns as patt
 from legenddataflow.methods import cached_catalog_read
+from legenddataflow.methods.pars_loading import get_phy_par_files
 from dbetto.catalog import Catalog
 from dbetto import TextDB, AttrsDict
 from legenddataflowscripts.workflow import as_ro
@@ -239,22 +240,91 @@ def get_threads(wildcards):
         return 1
 
 
+def _make_tier_input_pars_file(
+    wildcards, cal_catalog, cal_tier, phy_catalog, phy_tier, rule_name
+):
+    """
+    Get the par files of a tier build.
+
+    Parameters
+    ----------
+    wildcards : snakemake.io.Wildcards
+        Wildcards of the job, with ``timestamp`` and ``datatype``.
+    cal_catalog : ParsCatalog
+        Catalog of the par files from calibration data.
+    cal_tier : str
+        Tier of the calibration par files.
+    phy_catalog : ParsCatalog
+        Catalog of the SiPM par files from physics data.
+    phy_tier : str
+        Tier of the SiPM par files.
+    rule_name : str
+        Config rule that builds the SiPM par files.
+
+    Returns
+    -------
+    list
+        Calibration par files, their overrides, then the SiPM par files.
+    """
+    return cal_catalog.get_par_file(
+        config, wildcards.timestamp, cal_tier
+    ) + get_phy_par_files(
+        phy_catalog,
+        config,
+        wildcards.timestamp,
+        wildcards.datatype,
+        phy_tier,
+        dataflow_configs_texdb,
+        rule_name,
+    )
+
+
 def _make_input_pars_file(wildcards):
-    """Prepare the input pars files for the `build_dsp` rule."""
-    filelist = []
+    """Get the par files of ``build_dsp``."""
+    return _make_tier_input_pars_file(
+        wildcards,
+        dsp_par_catalog,
+        "dsp",
+        phy_dsp_par_catalog,
+        "dsp",
+        "par_dsp_spms_templates",
+    )
 
-    # first get the spms par files
-    if wildcards.datatype not in ("cal", "xtc", "fft", "pzc", "bkg", "pul"):
-        filelist += [
-            patt.get_pattern_pars(
-                config, "dsp", name="spms", datatype="{datatype}", check_in_cycle=False
-            )
-        ]
 
-    # then add the files from the catalog
-    filelist += dsp_par_catalog.get_par_file(config, wildcards.timestamp, "dsp")
+def _make_hit_input_pars_file(wildcards):
+    """Get the par files of ``build_hit``."""
+    return _make_tier_input_pars_file(
+        wildcards,
+        hit_par_catalog,
+        "hit",
+        phy_hit_par_catalog,
+        "hit",
+        "par_hit_spms_calibration",
+    )
 
-    return filelist
+
+def _make_psp_input_pars_file(wildcards):
+    """Get the par files of ``build_psp``, with the SiPM templates of dsp."""
+    return _make_tier_input_pars_file(
+        wildcards,
+        psp_par_catalog,
+        "psp",
+        phy_dsp_par_catalog,
+        "dsp",
+        "par_dsp_spms_templates",
+    )
+
+
+def _make_pht_input_pars_file(wildcards):
+    """Get the par files of ``build_pht``."""
+    return _make_tier_input_pars_file(
+        wildcards,
+        pht_par_catalog,
+        "pht",
+        phy_pht_par_catalog,
+        "pht",
+        "par_hit_spms_calibration",
+    )
 
 
 def check_filelist_length(wildcards, wildcard_overrides):
@@ -274,11 +344,15 @@ def check_filelist_length(wildcards, wildcard_overrides):
 def get_config_files(config_db, timestamp, datatype, channel, rule_name, field):
     if isinstance(config_db, (str, Path)):
         config_db = TextDB(config_db, lazy=True)
-    return ro(
-        config_db.valid_for(timestamp, system=datatype)["snakemake_rules"][rule_name][
-            "inputs"
-        ][field][channel]
-    )
+    rule_dict = config_db.valid_for(timestamp, system=datatype)["snakemake_rules"][
+        rule_name
+    ]["inputs"][field]
+    if channel in rule_dict:
+        return ro(rule_dict[channel])
+    elif "__default__" in rule_dict:
+        return ro(rule_dict["__default__"])
+    else:
+        raise ValueError(f"{channel} not in config")
 
 
 def get_log_config(config_db, timestamp, datatype, rule_name):

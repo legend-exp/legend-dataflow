@@ -20,6 +20,13 @@ dsp_par_catalog = ParsKeyResolve.get_par_catalog(
     ignore_keys_file=Path(det_status) / "ignored_daq_cycles.yaml",
 )
 
+phy_dsp_par_catalog = ParsKeyResolve.get_par_catalog(
+    ["-*-*-*-phy"],
+    get_pattern_tier(config, "raw", check_in_cycle=False),
+    {"phy": ["par_dsp"]},
+    min_file_num=10,
+)
+
 
 rule build_dsp:
     input:

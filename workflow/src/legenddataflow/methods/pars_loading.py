@@ -57,7 +57,14 @@ class ParsCatalog(Catalog):
                         filelist2 = []
         return filelist1
 
-    def get_par_file(self, setup: dict, timestamp: str, tier: str) -> list:
+    def get_par_file(
+        self,
+        setup: dict,
+        timestamp: str,
+        tier: str,
+        include_override=True,
+        from_validity_file=True,
+    ) -> list:
         """
         Takes the par file and par overwrite file for a particular timestamp
         combines the two lists, applying the overwrite files to the par files
@@ -71,6 +78,15 @@ class ParsCatalog(Catalog):
             Timestamp
         tier : str
             Tier of the processing step
+        include_override : bool, optional
+            If ``False``, no par-overwrite files are added and the overwrite
+            validity file is not needed. Default ``True``.
+        from_validity_file : bool, optional
+            If ``True`` and the par files of ``tier`` are taken from another
+            production, they are looked up in that production's
+            ``validity.yaml``. If ``False``, they always come from this
+            catalog, for catalogs that are not written to ``validity.yaml``.
+            Default ``True``.
 
         Returns
         -------
@@ -78,7 +94,7 @@ class ParsCatalog(Catalog):
             List of par files
         """
         allow_none = setup.get("allow_none_par", False)
-        if pars_path(setup) not in get_pars_path(setup, tier):
+        if from_validity_file and pars_path(setup) not in get_pars_path(setup, tier):
             par_file = Path(get_pars_path(setup, tier)) / "validity.yaml"
             if not par_file.is_file():
                 msg = f"validity file {par_file} for tier {tier!r} does not exist"
@@ -90,17 +106,22 @@ class ParsCatalog(Catalog):
         if pars_files is None:
             pars_files = []
 
-        par_overwrite_file = Path(par_overwrite_path(setup)) / tier / "validity.yaml"
-        if not par_overwrite_file.is_file():
-            msg = (
-                f"par-overwrite validity file {par_overwrite_file} for tier "
-                f"{tier!r} does not exist"
+        if include_override:
+            par_overwrite_file = (
+                Path(par_overwrite_path(setup)) / tier / "validity.yaml"
             )
-            raise FileNotFoundError(msg)
-        overwrite_catalog = cached_catalog_read(par_overwrite_file)
-        pars_files_overwrite = overwrite_catalog.valid_for(
-            timestamp, allow_none=allow_none
-        )
+            if not par_overwrite_file.is_file():
+                msg = (
+                    f"par-overwrite validity file {par_overwrite_file} for tier "
+                    f"{tier!r} does not exist"
+                )
+                raise FileNotFoundError(msg)
+            overwrite_catalog = cached_catalog_read(par_overwrite_file)
+            pars_files_overwrite = overwrite_catalog.valid_for(
+                timestamp, allow_none=allow_none
+            )
+        else:
+            pars_files_overwrite = []
         if pars_files_overwrite is None:
             pars_files_overwrite = []
 
@@ -111,3 +132,50 @@ class ParsCatalog(Catalog):
         ]
         pars_files += pars_files_overwrite
         return pars_files
+
+
+def get_phy_par_files(
+    phy_catalog: ParsCatalog,
+    setup: dict,
+    timestamp: str,
+    datatype: str,
+    tier: str,
+    config_db: Catalog,
+    rule_name: str,
+) -> list:
+    """
+    Get the par files built from physics data, if the config builds them.
+
+    Parameters
+    ----------
+    phy_catalog : ParsCatalog
+        Catalog of the par files built from physics data.
+    setup : dict
+        Setup dictionary of paths.
+    timestamp : str
+        Timestamp of the data file.
+    datatype : str
+        Data type of the data file.
+    tier : str
+        Tier of the par files.
+    config_db : Catalog
+        Dataflow config database pre-compiled with
+        :func:`legenddataflowscripts.workflow.pre_compile_catalog`, whose
+        entries are the merged config dictionaries.
+    rule_name : str
+        Config rule that builds the par files.
+
+    Returns
+    -------
+    list
+        Par files of ``tier`` from ``phy_catalog``, without overrides. Empty
+        for calibration-like data types, and when the config valid at
+        ``timestamp`` has no ``rule_name`` rule.
+    """
+    if datatype in ("cal", "xtc", "fft", "pzc", "bkg", "pul"):
+        return []
+    if rule_name not in config_db.valid_for(timestamp, datatype)["snakemake_rules"]:
+        return []
+    return phy_catalog.get_par_file(
+        setup, timestamp, tier, include_override=False, from_validity_file=False
+    )

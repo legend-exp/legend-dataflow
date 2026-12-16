@@ -5,6 +5,7 @@ This module creates the validity files used for determining the time validity of
 from __future__ import annotations
 
 import logging
+from collections import Counter
 from pathlib import Path
 
 import numpy as np
@@ -47,9 +48,62 @@ class ParsKeyResolve(ParsCatalog):
         )
 
     @staticmethod
-    def generate_par_keylist(keys):
-        keylist = []
+    def drop_short_runs(keys, min_file_num):
+        """
+        Remove the keys of runs that have too few files.
+
+        Parameters
+        ----------
+        keys : list of FileKey
+            File keys sorted by timestamp.
+        min_file_num : int
+            Runs with fewer files than this are removed. The first run of
+            each period is always kept, so that data at the start of a period
+            never takes its par files from an earlier period.
+
+        Returns
+        -------
+        list of FileKey
+            The remaining keys, in input order.
+        """
+        run_sizes = Counter(
+            (key.experiment, key.period, key.run, key.datatype) for key in set(keys)
+        )
+        first_runs = {}
+        for key in keys:
+            first_runs.setdefault((key.experiment, key.period, key.datatype), key.run)
+        return [
+            key
+            for key in keys
+            if run_sizes[(key.experiment, key.period, key.run, key.datatype)]
+            >= min_file_num
+            or first_runs[(key.experiment, key.period, key.datatype)] == key.run
+        ]
+
+    @staticmethod
+    def generate_par_keylist(keys, min_file_num=None):
+        """
+        Reduce file keys to the keys that start a new par file validity.
+
+        Parameters
+        ----------
+        keys : list of FileKey
+            File keys of the data files.
+        min_file_num : int, optional
+            If given, runs with fewer files than this get no key of their own
+            and use the par files of the run before, see
+            :meth:`drop_short_runs`.
+
+        Returns
+        -------
+        list of FileKey
+            The earliest key each time the run or data type changes, sorted by
+            timestamp.
+        """
         keys = sorted(keys, key=FileKey.get_unix_timestamp)
+        if min_file_num is not None:
+            keys = ParsKeyResolve.drop_short_runs(keys, min_file_num)
+        keylist = []
         keylist.append(keys[0])
         for key in keys[1:]:
             matched_key = ParsKeyResolve.match_keys(keylist[-1], key)
@@ -190,6 +244,7 @@ class ParsKeyResolve(ParsCatalog):
         name_dict,
         run_overwrite_validity=None,
         ignore_keys_file=None,
+        min_file_num=None,
     ):
         if isinstance(keypart, str):
             keypart = [keypart]
@@ -219,7 +274,7 @@ class ParsKeyResolve(ParsCatalog):
 
         if len(keylist) != 0:
             keys = sorted(keylist, key=FileKey.get_unix_timestamp)
-            keylist = ParsKeyResolve.generate_par_keylist(keys)
+            keylist = ParsKeyResolve.generate_par_keylist(keys, min_file_num)
             entrylist = ParsKeyResolve.match_all_entries(keylist, name_dict)
             if run_overwrite_validity is not None:
                 return ParsKeyResolve.apply_run_override(

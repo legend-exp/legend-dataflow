@@ -266,27 +266,39 @@ def get_pattern_pars_tmp_channel(
     )
 
 
-def get_pattern_plts_tmp_channel(setup, tier, name=None, extension="pkl"):
+def get_pattern_plts_tmp_channel(
+    setup, tier, name=None, extension="pkl", datatype="cal"
+):
     if name is None:
         return Path(f"{tmp_plts_path(setup)}") / (
-            "{experiment}-{period}-{run}-cal-{timestamp}-{channel}-plt_"
+            "{experiment}-{period}-{run}-"
+            + datatype
+            + "-{timestamp}-{channel}-plt_"
             + f"{tier}.{extension}"
         )
     return Path(f"{tmp_plts_path(setup)}") / (
-        "{experiment}-{period}-{run}-cal-{timestamp}-{channel}-plt_"
+        "{experiment}-{period}-{run}-"
+        + datatype
+        + "-{timestamp}-{channel}-plt_"
         + f"{tier}_{name}.{extension}"
     )
 
 
-def get_pattern_plts(setup, tier, name=None):
+def get_pattern_plts(setup, tier, name=None, datatype="cal"):
     if name is None:
         return (
             Path(f"{plts_path(setup)}")
             / tier
-            / "cal"
+            / datatype
             / "{period}"
             / "{run}"
-            / ("{experiment}-{period}-{run}-cal-{timestamp}-plt_" + tier + ".dir")
+            / (
+                "{experiment}-{period}-{run}-"
+                + datatype
+                + "-{timestamp}-plt_"
+                + tier
+                + ".dir"
+            )
         )
     return (
         Path(f"{plts_path(setup)}")

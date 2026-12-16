@@ -83,6 +83,7 @@ include: "rules/dsp.smk"
 include: "rules/psp.smk"
 include: "rules/psp_pars_geds.smk"
 include: "rules/hit_pars_geds.smk"
+include: "rules/hit_pars_spms.smk"
 include: "rules/hit.smk"
 include: "rules/pht.smk"
 include: "rules/pht_pars_geds.smk"
@@ -126,6 +127,10 @@ onstart:
         shell(
             execenv.execenv_pyexe(config, "python")
             + "-c 'from dspeed.processors import *'"
+        )
+        shell(
+            execenv.execenv_pyexe(config, "python")
+            + "-c 'import legenddataflow.scripts.par.spms.dsp.sipms_fit'"
         )
     # Log parameter catalogs in validity files; skip tiers whose par path
     # has been redirected outside the current production tree
