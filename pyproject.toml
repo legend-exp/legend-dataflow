@@ -59,7 +59,10 @@ dependencies = [
     "legend-lh5io==0.2.6",
     "legend-daq2lh5==1.7.1",
     "legend-dataflow-scripts==0.4.0a3",
+    "numba",
     "pip",
+    "scikit-learn",
+    "scipy",
     "snakemake-logger-plugin-rich",
     "snakemake-logger-plugin-snkmt",
     "sqlalchemy[asyncio]",
@@ -117,6 +120,8 @@ par-geds-raw-blindcheck = "legenddataflow.scripts.par.geds.raw.blindcheck:par_ge
 par-geds-tcm-pulser     = "legenddataflow.scripts.par.geds.tcm.pulser:par_geds_tcm_pulser"
 par-spms-dsp-trg-thr    = "legenddataflow.scripts.par.spms.dsp.trigger_threshold:par_spms_dsp_trg_thr"
 par-spms-dsp-trg-thr-multi    = "legenddataflow.scripts.par.spms.dsp.trigger_threshold:par_spms_dsp_trg_thr_multi"
+par-spms-dsp-templates    = "legenddataflow.scripts.par.spms.dsp.template:par_spms_dsp_templates"
+par-spms-hit-calibration = "legenddataflow.scripts.par.spms.hit.calibrate:par_spms_hit_calibration"
 
 [tool.uv.workspace]
 exclude = ["generated", "inputs", "software", "workflow"]
