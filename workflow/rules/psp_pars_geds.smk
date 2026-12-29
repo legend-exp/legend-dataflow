@@ -332,7 +332,8 @@ rule build_par_psp_fallback:
 fallback_psp_rule = list(workflow.rules)[-1]
 rule_order_list = []
 ordered = OrderedDict(psp_rules)
-ordered.move_to_end("default")
+if "default" in ordered:  # no HPGe partitions without cal raw files
+    ordered.move_to_end("default")
 for key, items in ordered.items():
     rule_order_list += [item.name for item in items]
 rule_order_list.append(fallback_psp_rule.name)
@@ -412,7 +413,8 @@ rule build_pars_psp_dplms_geds_fallback:
 fallback_psp_dplms_rule = list(workflow.rules)[-1]
 rule_order_list = []
 ordered = OrderedDict(psp_dplms_rules)
-ordered.move_to_end("default")
+if "default" in ordered:  # no HPGe partitions without cal raw files
+    ordered.move_to_end("default")
 for key, items in ordered.items():
     rule_order_list += [item.name for item in items]
 rule_order_list.append(fallback_psp_dplms_rule.name)

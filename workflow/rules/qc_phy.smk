@@ -154,7 +154,8 @@ fallback_qc_rule = list(workflow.rules)[-1]
 
 rule_order_list = []
 ordered = OrderedDict(qc_pht_rules)
-ordered.move_to_end("default")
+if "default" in ordered:  # no HPGe partitions without cal raw files
+    ordered.move_to_end("default")
 for key, items in ordered.items():
     rule_order_list += [item.name for item in items]
 rule_order_list.append(fallback_qc_rule.name)
