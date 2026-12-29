@@ -494,7 +494,8 @@ fallback_qc_rule = list(workflow.rules)[-1]
 
 rule_order_list = []
 ordered = OrderedDict(qc_pht_rules)
-ordered.move_to_end("default")
+if "default" in ordered:  # no HPGe partitions without cal raw files
+    ordered.move_to_end("default")
 for key, items in ordered.items():
     rule_order_list += [item.name for item in items]
 rule_order_list.append(fallback_qc_rule.name)
@@ -636,7 +637,8 @@ fallback_partcal_pht_rule = list(workflow.rules)[-1]
 
 rule_order_list = []
 ordered = OrderedDict(partcal_pht_rules)
-ordered.move_to_end("default")
+if "default" in ordered:  # no HPGe partitions without cal raw files
+    ordered.move_to_end("default")
 for key, items in ordered.items():
     rule_order_list += [item.name for item in items]
 rule_order_list.append(fallback_partcal_pht_rule.name)
@@ -704,7 +706,8 @@ fallback_aoecal_pht_rule = list(workflow.rules)[-1]
 
 rule_order_list = []
 ordered = OrderedDict(aoe_pht_rules)
-ordered.move_to_end("default")
+if "default" in ordered:  # no HPGe partitions without cal raw files
+    ordered.move_to_end("default")
 for key, items in ordered.items():
     rule_order_list += [item.name for item in items]
 rule_order_list.append(fallback_aoecal_pht_rule.name)
@@ -769,7 +772,8 @@ fallback_lq_pht_rule = list(workflow.rules)[-1]
 
 rule_order_list = []
 ordered = OrderedDict(lq_pht_rules)
-ordered.move_to_end("default")
+if "default" in ordered:  # no HPGe partitions without cal raw files
+    ordered.move_to_end("default")
 for key, items in ordered.items():
     rule_order_list += [item.name for item in items]
 rule_order_list.append(fallback_lq_pht_rule.name)

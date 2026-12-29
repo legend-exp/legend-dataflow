@@ -225,7 +225,8 @@ slow_fallback = workflow._rules["build_pht_lq_calibration"]
 
 rule_order_list = []
 ordered = OrderedDict(pht_fast_rules)
-ordered.move_to_end("default")
+if "default" in ordered:  # no HPGe partitions without cal raw files
+    ordered.move_to_end("default")
 for key, items in ordered.items():
     rule_order_list += [item.name for item in items]
 rule_order_list.append(fallback_pht_rule.name)
