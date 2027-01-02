@@ -40,7 +40,9 @@ jobs:
           python -m pytest
 
   run-dataflow:
-    if: github.event.pull_request.head.repo.fork == false
+    # secrets are not available in PRs from forks and Dependabot
+    if: >-
+      github.event.pull_request.head.repo.fork == false && github.actor != 'dependabot[bot]'
     name: Run the Snakemake workflow
     runs-on: ${{ matrix.os }}
     strategy:
